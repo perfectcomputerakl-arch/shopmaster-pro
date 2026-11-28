@@ -1,25 +1,14 @@
-// ShopMaster Pro - Public Pro Plans
-// Cloudflare Pages Function
+// ShopMaster Pro - public Pro plans (Cloudflare Pages Function)
+import { PLANS } from "./_lib/shared.js";
 
 export async function onRequestGet() {
-  const plans = [
-    {
-      key: "pro_monthly",
-      label: "Monthly Pro (30 Days)",
-      amount: 99
-    },
-    {
-      key: "pro_yearly",
-      label: "Yearly Pro (365 Days)",
-      amount: 999
-    }
-  ];
-
+  const plans = Object.entries(PLANS).map(([key, p]) => ({
+    key,
+    label: p.label,
+    amount: p.amount / 100,
+  }));
   return new Response(JSON.stringify(plans), {
     status: 200,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=300"
-    }
+    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
   });
 }
