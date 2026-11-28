@@ -363,6 +363,8 @@ export async function buyPlan(planKey) {
   await loadRazorpay();
 
   return new Promise((resolve, reject) => {
+    let finished = false;
+
     const rz = new window.Razorpay({
       key: order.keyId,
       amount: order.amount,
@@ -381,6 +383,8 @@ export async function buyPlan(planKey) {
       },
 
       handler: async resp => {
+        finished = true;
+
         try {
           const result = await api(
             '/verify-payment',
@@ -390,24 +394,28 @@ export async function buyPlan(planKey) {
 
           resolve(result);
         } catch (e) {
-          reject(e);
+          // Money may have been taken: webhook will activate Pro even if this call failed.
+          reject(
+            new Error(
+              (e?.message || 'Server error') +
+                ' (Agar paisa kat gaya hai to Pro kuch der me apne aap active ho jayega)'
+            )
+          );
         }
       },
 
       modal: {
         ondismiss: () => {
-          reject(new Error('Payment cancel ho gayi'));
+          if (!finished) {
+            reject(new Error('Payment cancel ho gayi'));
+          }
         }
       }
     });
 
-    rz.on('payment.failed', e => {
-      reject(
-        new Error(
-          e?.error?.description || 'Payment fail ho gayi'
-        )
-      );
-    });
+    // A failed attempt keeps the Razorpay window open so the user can retry
+    // (UPI / another card). Do not reject here, or a successful retry would be ignored.
+    rz.on('payment.failed', () => {});
 
     rz.open();
   });
